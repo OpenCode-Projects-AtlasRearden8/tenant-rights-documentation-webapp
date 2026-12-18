@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Local-first tenant rights documentation tool for logging repair requests, landlord communications, and notice deadlines">
+    <title>Tenant Rights Documentation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <header class="header">
+        <div class="header-content">
+            <h1>Tenant Rights Documentation</h1>
+            <p class="subtitle">Log repairs, communications, and deadlines • Generate timeline PDF for hearings</p>
+            <p class="disclaimer" role="alert"><strong>Education only — not legal advice.</strong> Consult a tenant attorney or legal aid for your situation.</p>
+        </div>
+    </header>
+
+    <main id="main-content" class="main">
+        <section class="card" aria-labelledby="case-heading">
+            <h2 id="case-heading">Case Information</h2>
+            <form id="case-form" class="form-grid">
+                <div class="form-group">
+                    <label for="tenant-name">Your Name</label>
+                    <input type="text" id="tenant-name" name="tenantName" autocomplete="name" placeholder="Jane Doe">
+                </div>
+                <div class="form-group">
+                    <label for="unit-address">Unit Address</label>
+                    <input type="text" id="unit-address" name="unitAddress" autocomplete="street-address" placeholder="123 Main St, Apt 4B">
+                </div>
+                <div class="form-group">
+                    <label for="city-state-zip">City, State, ZIP</label>
+                    <input type="text" id="city-state-zip" name="cityStateZip" autocomplete="address-level2 address-level1 postal-code" placeholder="Springfield, IL 62701">
+                </div>
+                <div class="form-group">
+                    <label for="landlord-name">Landlord/Property Manager Name</label>
+                    <input type="text" id="landlord-name" name="landlordName" autocomplete="name" placeholder="Acme Property Management">
+                </div>
+                <div class="form-group">
+                    <label for="landlord-contact">Landlord Contact (phone/email)</label>
+                    <input type="text" id="landlord-contact" name="landlordContact" autocomplete="tel" placeholder="(555) 123-4567 or repairs@acmepm.com">
+                </div>
+                <div class="form-group">
+                    <label for="lease-start">Lease Start Date</label>
+                    <input type="date" id="lease-start" name="leaseStart">
+                </div>
+                <div class="form-group">
+                    <label for="lease-end">Lease End Date</label>
+                    <input type="date" id="lease-end" name="leaseEnd">
+                </div>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="state-resources-heading">
+            <h2 id="state-resources-heading">State-Specific Resources</h2>
+            <p class="hint">Add links to your state's tenant rights statutes, legal aid, housing court forms, etc.</p>
+            <div id="resource-list" class="resource-list" role="list"></div>
+            <form id="resource-form" class="form-inline" aria-label="Add state resource">
+                <div class="form-group">
+                    <label for="resource-label">Label</label>
+                    <input type="text" id="resource-label" placeholder="e.g., IL Retaliation Statute" required>
+                </div>
+                <div class="form-group">
+                    <label for="resource-url">URL</label>
+                    <input type="url" id="resource-url" placeholder="https://..." required>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Resource</button>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="entries-heading">
+            <div class="section-header">
+                <h2 id="entries-heading">Timeline Entries</h2>
+                <button type="button" id="add-entry-btn" class="btn btn-primary">Add Entry</button>
+            </div>
+            <div id="entries-container" class="entries-container" role="list" aria-label="Timeline entries"></div>
+        </section>
+
+        <section class="card" aria-labelledby="actions-heading">
+            <h2 id="actions-heading">Actions</h2>
+            <div class="action-buttons">
+                <button type="button" id="generate-pdf-btn" class="btn btn-primary btn-large">Generate Timeline PDF</button>
+                <button type="button" id="export-json-btn" class="btn btn-secondary">Export Data (JSON)</button>
+                <button type="button" id="import-json-btn" class="btn btn-secondary">Import Data (JSON)</button>
+                <input type="file" id="import-file" accept=".json" hidden>
+                <button type="button" id="clear-all-btn" class="btn btn-danger">Clear All Data</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 Asdale Dynamics, LLC. Education only — not legal advice.</p>
+    </footer>
+
+    <!-- Entry Modal -->
+    <dialog id="entry-modal" class="modal" aria-labelledby="modal-title" aria-modal="true">
+        <form id="entry-form" class="modal-content" method="dialog">
+            <header class="modal-header">
+                <h3 id="modal-title">Add Timeline Entry</h3>
+                <button type="button" class="modal-close" aria-label="Close modal">&times;</button>
+            </header>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="entry-date">Date &amp; Time <span class="required" aria-hidden="true">*</span></label>
+                    <input type="datetime-local" id="entry-date" name="entryDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="entry-type">Entry Type <span class="required" aria-hidden="true">*</span></label>
+                    <select id="entry-type" name="entryType" required>
+                        <option value="">Select type</option>
+                        <option value="repair-request">Repair Request</option>
+                        <option value="landlord-response">Landlord Response</option>
+                        <option value="notice-sent">Notice Sent (written)</option>
+                        <option value="notice-received">Notice Received</option>
+                        <option value="inspection">Inspection/Visit</option>
+                        <option value="payment">Rent Payment</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="entry-title">Title <span class="required" aria-hidden="true">*</span></label>
+                    <input type="text" id="entry-title" name="entryTitle" placeholder="e.g., Heater not working - first request" required maxlength="120">
+                </div>
+                <div class="form-group">
+                    <label for="entry-description">Description</label>
+                    <textarea id="entry-description" name="entryDescription" rows="4" placeholder="Details of what happened, who you spoke with, what was said..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="entry-method">Communication Method</label>
+                    <select id="entry-method" name="entryMethod">
+                        <option value="">Select method</option>
+                        <option value="text">Text Message</option>
+                        <option value="email">Email</option>
+                        <option value="phone">Phone Call</option>
+                        <option value="in-person">In Person</option>
+                        <option value="certified-mail">Certified Mail</option>
+                        <option value="portal">Online Portal</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="entry-deadline">Associated Deadline (optional)</label>
+                    <input type="datetime-local" id="entry-deadline" name="entryDeadline">
+                    <p class="hint">e.g., 14-day repair-and-deduct notice expires</p>
+                </div>
+                <div class="form-group">
+                    <label for="entry-photo">Photo Attachment</label>
+                    <input type="file" id="entry-photo" name="entryPhoto" accept="image/*" aria-describedby="photo-hint">
+                    <p id="photo-hint" class="hint">Max 5MB. Stored locally as base64.</p>
+                </div>
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="entry-urgent" name="entryUrgent">
+                    <label for="entry-urgent">Mark as urgent / high priority</label>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Entry</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <!-- Confirmation Modal -->
+    <dialog id="confirm-modal" class="modal" aria-labelledby="confirm-title" aria-modal="true">
+        <div class="modal-content">
+            <header class="modal-header">
+                <h3 id="confirm-title">Confirm Action</h3>
+            </header>
+            <div class="modal-body">
+                <p id="confirm-message"></p>
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn btn-secondary confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger confirm-ok">Confirm</button>
+            </footer>
+        </div>
+    </dialog>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.min.js" integrity="sha512-PJ5Cy0Q8cE8zTQU0Hu7XhFm5YnIwcrhzYWuKkP6jQuhA7LQCqJ9iA0S368aOmEA6nE9lQG8rPDL528f/5B07V5nA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="app.js"></script>
+</body>
+</html>

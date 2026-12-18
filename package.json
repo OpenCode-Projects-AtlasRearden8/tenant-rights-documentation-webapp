@@ -1,0 +1,13 @@
+{
+  "name": "tenant-docs-webapp",
+  "version": "1.0.0",
+  "description": "Local-first tenant rights documentation tool",
+  "main": "app.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [],
+  "author": "Asdale Dynamics, LLC",
+  "license": "MIT",
+  "type": "module"
+}

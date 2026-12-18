@@ -1,0 +1,6 @@
+Problem: Tenants facing repair issues with landlords lose track of communications, miss legal deadlines for notices, and lack organized evidence for hearings. Example: Maria's landlord ignored her broken heater for 3 weeks in January; she texted 12 times but can't find the messages chronologically, missed the 14-day written notice deadline for repair-and-deduct, and has no timeline PDF for the housing court hearing.
+Who: Low-to-moderate income renters in the US dealing with unresponsive landlords, especially those representing themselves in housing court or mediation.
+Today: They screenshot texts, save emails in folders, write notes on paper, and Google state laws. This fragments evidence, misses deadlines, and creates anxiety during hearings.
+Alternatives: 1) TenantCloud (paid SaaS, cloud-based, complex property management focus, not hearing-ready evidence). 2) State legal aid PDF guides (static, no logging, no timeline generation, no photo attachment).
+Why this wins: Local-first (no account, no cloud, privacy), builds court-ready timeline PDF with timestamps/photos, tracks notice deadlines with alerts, works offline, free, accessible, state-resource links user adds.
+VERDICT: BUILD
