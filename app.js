@@ -28,9 +28,8 @@ const importFile = document.getElementById("import-file");
 const clearAllBtn = document.getElementById("clear-all-btn");
 const entryModal = document.getElementById("entry-modal");
 const entryForm = document.getElementById("entry-form");
+const confirmModal = document.getElementById("confirm-modal");
 const caseHeading = document.getElementById("case-heading");
-const entriesHeading = document.getElementById("entries-heading");
-const actionsHeading = document.getElementById("actions-heading");
 
 function renderCaseInfo() {
   const c = state.case;
@@ -62,6 +61,7 @@ function renderResources() {
       state.resources.splice(idx, 1);
       saveState(state);
       renderResources();
+      updateActionButtons();
     });
     resourceList.appendChild(item);
   });
@@ -107,29 +107,53 @@ function renderEntries() {
 }
 
 function updateActionButtons() {
-  const hasData = state.entries.length > 0 || Object.values(state.case).some(v => v).length > 0 || state.resources.length > 0;
+  const hasData =
+    state.entries.length > 0 ||
+    Object.values(state.case).some((v) => v) ||
+    state.resources.length > 0;
   generatePDFBtn.disabled = !hasData;
 }
 
 function openEntryModal(entryIdx = null) {
+  const dateInput = document.getElementById("entry-date");
+  const typeInput = document.getElementById("entry-type");
+  const titleInput = document.getElementById("entry-title");
+  const descInput = document.getElementById("entry-description");
+  const methodInput = document.getElementById("entry-method");
+  const deadlineInput = document.getElementById("entry-deadline");
+  const photoInput = document.getElementById("entry-photo");
+  const urgentInput = document.getElementById("entry-urgent");
+  const modalTitle = document.getElementById("modal-title");
+
   if (entryIdx !== null) {
     const entry = state.entries[entryIdx];
-    document.getElementById("modal-title").textContent = "Edit Timeline Entry";
-    document.getElementById("entry-date").value = entry.date || "";
-    document.getElementById("entry-type").value = entry.type || "";
-    document.getElementById("entry-title").value = entry.title || "";
-    document.getElementById("entry-description").value = entry.description || "";
-    document.getElementById("entry-method").value = entry.method || "";
-    document.getElementById("entry-deadline").value = entry.deadline || "";
-    document.getElementById("entry-photo").value = "";
-    document.getElementById("entry-urgent").checked = !!entry.urgent;
+    modalTitle.textContent = "Edit Timeline Entry";
+    dateInput.value = entry.date || "";
+    typeInput.value = entry.type || "";
+    titleInput.value = entry.title || "";
+    descInput.value = entry.description || "";
+    methodInput.value = entry.method || "";
+    deadlineInput.value = entry.deadline || "";
+    photoInput.value = "";
+    urgentInput.checked = !!entry.urgent;
+    entryForm.dataset.editing = String(entryIdx);
   } else {
-    document.getElementById("modal-title").textContent = "Add Timeline Entry";
+    modalTitle.textContent = "Add Timeline Entry";
     entryForm.reset();
+    delete entryForm.dataset.editing;
   }
-  if (entryModal.show) entryModal.show();
-  else entryModal.showModal();
-  entryModal.addEventListener("click", (e) => { if (e.target === entryModal) entryModal.close(); }, { once: true });
+
+  entryModal.showModal();
+  const onOverlayClick = (e) => {
+    if (e.target === entryModal) entryModal.close();
+  };
+  entryModal.addEventListener("click", onOverlayClick, { once: true });
+}
+
+function closeModalOnOverlay(modal) {
+  return (e) => {
+    if (e.target === modal) modal.close();
+  };
 }
 
 function saveEntry(entryIdx = null) {
@@ -147,11 +171,16 @@ function saveEntry(entryIdx = null) {
     return;
   }
 
-  let newPhotoUrl = "";
+  const existingPhotoUrl =
+    entryIdx !== null ? state.entries[entryIdx].photoUrl : "";
+
   if (photoFile) {
+    if (photoFile.size > 5 * 1024 * 1024) {
+      showConfirm("Photo is too large. Max 5MB.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
-      newPhotoUrl = e.target.result;
       const entryData = {
         date,
         type,
@@ -159,7 +188,7 @@ function saveEntry(entryIdx = null) {
         description,
         method,
         deadline,
-        photoUrl: newPhotoUrl,
+        photoUrl: e.target.result,
         urgent,
       };
       if (entryIdx !== null) {
@@ -182,7 +211,7 @@ function saveEntry(entryIdx = null) {
       description,
       method,
       deadline,
-      photoUrl: "",
+      photoUrl: existingPhotoUrl,
       urgent,
     };
     if (entryIdx !== null) {
@@ -199,37 +228,66 @@ function saveEntry(entryIdx = null) {
 }
 
 function showConfirm(msg) {
-  const confirmModal = document.getElementById("confirm-modal");
   document.getElementById("confirm-title").textContent = "Alert";
   document.getElementById("confirm-message").textContent = msg;
-  confirmModal.showModal = () => {};
-  confirmModal.show();
+  confirmModal.showModal();
   setTimeout(() => confirmModal.close(), 3000);
 }
+
+caseForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  state.case.tenantName = document.getElementById("tenant-name").value.trim();
+  state.case.unitAddress = document.getElementById("unit-address").value.trim();
+  state.case.cityStateZip = document.getElementById("city-state-zip").value.trim();
+  state.case.landlordName = document.getElementById("landlord-name").value.trim();
+  state.case.landlordContact = document.getElementById("landlord-contact").value.trim();
+  state.case.leaseStart = document.getElementById("lease-start").value;
+  state.case.leaseEnd = document.getElementById("lease-end").value;
+  saveState(state);
+  renderCaseInfo();
+  updateActionButtons();
+  showConfirm("Case information saved.");
+});
+
+resourceForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const label = document.getElementById("resource-label").value.trim();
+  const url = document.getElementById("resource-url").value.trim();
+  if (!label || !url) {
+    showConfirm("Please enter both a label and a URL.");
+    return;
+  }
+  state.resources.push({ label, url });
+  saveState(state);
+  renderResources();
+  updateActionButtons();
+  resourceForm.reset();
+  showConfirm("State resource added.");
+});
 
 addEntryBtn.addEventListener("click", () => openEntryModal());
 
 entryForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  saveEntry();
+  const editing = entryForm.dataset.editing;
+  const entryIdx = editing !== undefined ? Number(editing) : null;
+  saveEntry(entryIdx);
 });
 
-document.querySelectorAll(".modal-close").forEach(b => b.addEventListener("click", () => {
-  if (entryModal.close) entryModal.close();
-  else if (entryModal.show) entryModal.close();
-}));
+document.querySelectorAll(".modal-close").forEach((b) => {
+  b.addEventListener("click", () => entryModal.close());
+});
 
-document.querySelectorAll(".confirm-cancel").forEach(b => b.addEventListener("click", () => {
-  const m = document.getElementById("confirm-modal");
-  if (m.close) m.close();
-  else m.close();
-}));
+document.querySelectorAll(".confirm-cancel").forEach((b) => {
+  b.addEventListener("click", () => confirmModal.close());
+});
 
 generatePDFBtn.addEventListener("click", () => {
   const { generatePDF } = window;
-  if (generatePDF) {
-    const element = document.body;
-    generatePDF(element);
+  if (typeof generatePDF === "function") {
+    generatePDF();
+  } else {
+    showConfirm("PDF generation unavailable — jsPDF not loaded.");
   }
 });
 
@@ -276,7 +334,9 @@ importFile.addEventListener("change", (e) => {
 
 clearAllBtn.addEventListener("click", () => {
   if (confirm("Are you sure you want to clear ALL data? This cannot be undone.")) {
-    state = { case: { ...defaultState.case }, resources: [], entries: [] };
+    Object.assign(state.case, defaultState.case);
+    state.resources = [];
+    state.entries = [];
     saveState(state);
     renderCaseInfo();
     renderResources();
@@ -286,6 +346,14 @@ clearAllBtn.addEventListener("click", () => {
   }
 });
 
+document.querySelectorAll(".modal-close").forEach((b) => {
+  b.addEventListener("click", closeModalOnOverlay(entryModal));
+});
+
+document.querySelectorAll(".confirm-cancel").forEach((b) => {
+  b.addEventListener("click", closeModalOnOverlay(confirmModal));
+});
+
 // Initialize
 renderCaseInfo();
 renderResources();
@@ -293,7 +361,7 @@ renderEntries();
 updateActionButtons();
 
 // PDF generation using jsPDF
-window.generatePDF = function generatePDF(element) {
+window.generatePDF = function generatePDF() {
   const { jsPDF } = window;
   if (!jsPDF) {
     showConfirm("PDF generation unavailable — jsPDF not loaded.");
@@ -313,7 +381,11 @@ window.generatePDF = function generatePDF(element) {
   y += 5;
   doc.text(`Landlord: ${caseInfo.landlordName || "Not provided"}`, 15, y);
   y += 5;
-  doc.text(`Lease Period: ${caseInfo.leaseStart || "Not provided"} — ${caseInfo.leaseEnd || "Not provided"}`, 15, y);
+  doc.text(
+    `Lease Period: ${caseInfo.leaseStart || "Not provided"} — ${caseInfo.leaseEnd || "Not provided"}`,
+    15,
+    y
+  );
   y += 15;
 
   doc.setFontSize(14);
@@ -341,9 +413,18 @@ window.generatePDF = function generatePDF(element) {
 
     doc.text(`${idx + 1}. ${date} — ${typeLabel}${urgent} — ${title}`, 15, y);
     y += 6;
-    if (method) { doc.text(`   ${method}`, 20, y); y += 5; }
-    if (deadline) { doc.text(`   ${deadline}`, 20, y); y += 5; }
-    if (photoNote) { doc.text(`   ${photoNote}`, 20, y); y += 5; }
+    if (method) {
+      doc.text(`   ${method}`, 20, y);
+      y += 5;
+    }
+    if (deadline) {
+      doc.text(`   ${deadline}`, 20, y);
+      y += 5;
+    }
+    if (photoNote) {
+      doc.text(`   ${photoNote}`, 20, y);
+      y += 5;
+    }
     if (entry.description) {
       doc.text(`   ${entry.description.replace(/\n/g, " ")}`, 20, y);
       y += 6;
@@ -374,25 +455,13 @@ window.generatePDF = function generatePDF(element) {
     });
   }
 
-  doc.save(`tenant-timeline-${new Date().toISOString().slice(0,10)}.pdf`);
+  doc.save(`tenant-timeline-${new Date().toISOString().slice(0, 10)}.pdf`);
 };
-
-// Show confirm on overlay click
-document.querySelectorAll(".modal-close").forEach(b => b.addEventListener("click", () => {
-  if (entryModal.close) entryModal.close();
-  else if (entryModal.show) entryModal.close();
-}));
-
-document.querySelectorAll(".confirm-cancel").forEach(b => b.addEventListener("click", () => {
-  const m = document.getElementById("confirm-modal");
-  if (m.close) m.close();
-  else m.close();
-}));
 
 // Keyboard accessibility: Escape closes modals
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    if (entryModal.open || entryModal.hasAttribute("open")) entryModal.close();
-    if (confirmModal.open || confirmModal.hasAttribute("open")) confirmModal.close();
+    if (entryModal.open) entryModal.close();
+    if (confirmModal.open) confirmModal.close();
   }
 });
